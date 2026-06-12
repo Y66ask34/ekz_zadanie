@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.db
+*.sqlite3
+.env
+instance/
+static/uploads/covers/*.jpg
+static/uploads/covers/*.png
+static/uploads/covers/*.gif
+static/uploads/covers/*.webp
+.claude/

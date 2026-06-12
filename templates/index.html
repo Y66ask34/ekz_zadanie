@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block title %}Главная — Электронная библиотека{% endblock %}
+
+{% block content %}
+<h1>Каталог книг</h1>
+
+<section class="search-panel">
+    <h2>Поиск книг</h2>
+    <form method="GET" action="{{ url_for('index') }}" class="search-form">
+        <div class="search-grid">
+            <div class="form-group">
+                <label for="title">Название</label>
+                <input type="text" id="title" name="title" value="{{ search.title }}" placeholder="Частичное совпадение">
+            </div>
+            <div class="form-group">
+                <label for="author">Автор</label>
+                <input type="text" id="author" name="author" value="{{ search.author }}" placeholder="Частичное совпадение">
+            </div>
+            <div class="form-group">
+                <span class="field-label">Жанр</span>
+                <div class="filter-list">
+                    {% for genre in genres %}
+                        <label class="filter-btn">
+                            <input type="checkbox" name="genre" value="{{ genre.id }}"
+                                {% if genre.id|string in search.genre %}checked{% endif %}>
+                            {{ genre.name }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="year">Год издания</label>
+                <select id="year" name="year">
+                    <option value="">Все годы</option>
+                    {% for year in years %}
+                        <option value="{{ year }}" {% if year|string in search.year %}selected{% endif %}>{{ year }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group volume-group">
+                <span class="field-label">Объём (стр.)</span>
+                <div class="volume-inputs">
+                    <input type="text" id="volume_from" name="volume_from" value="{{ search.volume_from }}" placeholder="от">
+                    <span class="volume-sep">—</span>
+                    <input type="text" id="volume_to" name="volume_to" value="{{ search.volume_to }}" placeholder="до">
+                </div>
+            </div>
+        </div>
+        <div class="search-actions">
+            <button type="submit" class="btn btn-primary">Найти</button>
+            <a href="{{ url_for('index') }}" class="btn btn-outline">Сбросить</a>
+        </div>
+    </form>
+</section>
+
+{% if books %}
+<div class="books-grid">
+    {% for book in books %}
+    <article class="book-card">
+        <div class="book-card-header">
+            <h3>{{ book.title }}</h3>
+            <span class="book-year">{{ book.year }}</span>
+        </div>
+        <p class="book-author">{{ book.author }}</p>
+        <p class="book-genres">
+            {% for genre in book.genres %}
+                <span class="tag">{{ genre.name }}</span>
+            {% endfor %}
+        </p>
+        <div class="book-stats">
+            <span>Рейтинг: {% if book.average_rating is not none %}{{ book.average_rating }}{% else %}—{% endif %}</span>
+            <span>Рецензий: {{ book.reviews_count }}</span>
+        </div>
+        <div class="book-actions">
+            <a href="{{ url_for('book_view', book_id=book.id) }}" class="btn btn-sm btn-outline" title="Просмотр">Просмотр</a>
+            {% if current_user.is_authenticated and current_user.can_edit_books() %}
+                <a href="{{ url_for('book_edit', book_id=book.id) }}" class="btn btn-sm btn-secondary" title="Редактирование">Редактировать</a>
+            {% endif %}
+            {% if current_user.is_authenticated and current_user.is_admin() %}
+                <button type="button" class="btn btn-sm btn-danger"
+                        onclick="openDeleteModal({{ book.id }}, '{{ book.title | e }}')"
+                        title="Удалить">Удалить</button>
+            {% endif %}
+        </div>
+    </article>
+    {% endfor %}
+</div>
+
+{% if pagination.pages > 1 %}
+<nav class="pagination">
+    {% if pagination.has_prev %}
+        <a href="{{ url_for('index') }}?{{ query_string }}{% if query_string %}&{% endif %}page={{ pagination.prev_num }}" class="btn btn-outline">← Назад</a>
+    {% endif %}
+    <span class="pagination-info">Страница {{ pagination.page }} из {{ pagination.pages }}</span>
+    {% if pagination.has_next %}
+        <a href="{{ url_for('index') }}?{{ query_string }}{% if query_string %}&{% endif %}page={{ pagination.next_num }}" class="btn btn-outline">Вперёд →</a>
+    {% endif %}
+</nav>
+{% endif %}
+
+{% else %}
+<p class="empty-message">Книги не найдены. Попробуйте изменить параметры поиска.</p>
+{% endif %}
+
+{% if current_user.is_authenticated and current_user.is_admin() %}
+<div class="add-book-section">
+    <a href="{{ url_for('book_add') }}" class="btn btn-primary">Добавить книгу</a>
+</div>
+{% endif %}
+
+<div id="deleteModal" class="modal hidden">
+    <div class="modal-overlay" onclick="closeDeleteModal()"></div>
+    <div class="modal-content">
+        <h3>Удаление книги</h3>
+        <p id="deleteModalText"></p>
+        <form id="deleteForm" method="POST">
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-danger">Да</button>
+                <button type="button" class="btn btn-outline" onclick="closeDeleteModal()">Нет</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openDeleteModal(bookId, title) {
+    document.getElementById('deleteModalText').textContent =
+        'Вы уверены, что хотите удалить книгу ' + title + '?';
+    document.getElementById('deleteForm').action = '/books/' + bookId + '/delete';
+    document.getElementById('deleteModal').classList.remove('hidden');
+}
+
+function closeDeleteModal() {
+    document.getElementById('deleteModal').classList.add('hidden');
+}
+</script>
+{% endblock %}

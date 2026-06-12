@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% from 'macros/book_form.html' import book_fields %}
+
+{% block title %}
+    {% if is_edit %}Редактирование{% else %}Добавление{% endif %} книги — Электронная библиотека
+{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde@2.21.0/dist/easymde.min.css" integrity="sha256-bu42NAQyd21oLnNy7Ep+spvk/bP/raMsC/peMaXvNKI=" crossorigin="anonymous">
+{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <h1>{% if is_edit %}Редактирование книги{% else %}Добавление книги{% endif %}</h1>
+
+    {% if error %}
+        <div class="flash flash-danger">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST"
+          action="{% if is_edit %}{{ url_for('book_edit', book_id=book.id) }}{% else %}{{ url_for('book_add') }}{% endif %}"
+          enctype="multipart/form-data"
+          class="book-form">
+        {{ book_fields(genres, form_data,
+            show_cover=not is_edit,
+            show_cover_optional=is_edit and current_user.is_admin(),
+            current_cover=book.cover if book else none) }}
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Сохранить</button>
+            <a href="{% if book %}{{ url_for('book_view', book_id=book.id) }}{% else %}{{ url_for('index') }}{% endif %}"
+               class="btn btn-outline">Отмена</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/easymde@2.21.0/dist/easymde.min.js" integrity="sha256-LAa939DIkXbbCMz51C4r6qm08aT/j7LsC/G+0lzgjgU=" crossorigin="anonymous"></script>
+<script>
+    const easyMDE = new EasyMDE({
+        element: document.getElementById('short_description'),
+        spellChecker: false,
+        status: false,
+        minHeight: '200px',
+    });
+
+    document.querySelector('.book-form').addEventListener('submit', function (event) {
+        easyMDE.codemirror.save();
+        const description = document.getElementById('short_description').value.trim();
+        const genresChecked = document.querySelectorAll('input[name="genres"]:checked').length;
+        if (!description || !genresChecked) {
+            event.preventDefault();
+            alert('Заполните описание и выберите хотя бы один жанр.');
+        }
+    });
+</script>
+{% endblock %}

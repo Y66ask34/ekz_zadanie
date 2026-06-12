@@ -1,0 +1,62 @@
+{% macro book_fields(genres, form_data, show_cover=false, show_cover_optional=false, current_cover=none) %}
+<div class="form-group">
+    <label for="title">Название *</label>
+    <input type="text" id="title" name="title" value="{{ form_data.get('title', '') }}" required>
+</div>
+
+<div class="form-group">
+    <label for="author">Автор *</label>
+    <input type="text" id="author" name="author" value="{{ form_data.get('author', '') }}" required>
+</div>
+
+<div class="form-row">
+    <div class="form-group">
+        <label for="year">Год *</label>
+        <input type="number" id="year" name="year" value="{{ form_data.get('year', '') }}" required min="1000" max="2100">
+    </div>
+    <div class="form-group">
+        <label for="volume">Объём (стр.) *</label>
+        <input type="number" id="volume" name="volume" value="{{ form_data.get('volume', '') }}" required min="1">
+    </div>
+</div>
+
+<div class="form-group">
+    <label for="publisher">Издательство *</label>
+    <input type="text" id="publisher" name="publisher" value="{{ form_data.get('publisher', '') }}" required>
+</div>
+
+<div class="form-group">
+    <span class="field-label">Жанры *</span>
+    <div class="checkbox-group-list">
+        {% for genre in genres %}
+            <label class="checkbox-item">
+                <input type="checkbox" name="genres" value="{{ genre.id }}"
+                    {% if genre.id in form_data.get('genre_ids', []) %}checked{% endif %}>
+                {{ genre.name }}
+            </label>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="form-group">
+    <label for="short_description">Краткое описание (Markdown) *</label>
+    <textarea id="short_description" name="short_description" rows="8">{{ form_data.get('short_description', '') }}</textarea>
+</div>
+
+{% if show_cover %}
+<div class="form-group">
+    <label for="cover">Обложка *</label>
+    <input type="file" id="cover" name="cover" accept="image/*" required>
+</div>
+{% elif show_cover_optional %}
+<div class="form-group">
+    <label for="cover">Обложка {% if current_cover %}(заменить){% else %}(загрузить){% endif %}</label>
+    {% if current_cover %}
+    <div class="cover-edit-preview">
+        <img src="{{ url_for('static', filename='uploads/covers/' + current_cover.filename) }}" alt="Текущая обложка">
+    </div>
+    {% endif %}
+    <input type="file" id="cover" name="cover" accept="image/*">
+</div>
+{% endif %}
+{% endmacro %}

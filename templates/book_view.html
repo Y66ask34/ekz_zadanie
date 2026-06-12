@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ book.title }} — Электронная библиотека{% endblock %}
+
+{% block content %}
+<article class="book-detail">
+    <div class="book-detail-layout">
+        <div class="book-cover">
+            {% if book.cover %}
+                <img src="{{ url_for('static', filename='uploads/covers/' + book.cover.filename) }}"
+                     alt="Обложка: {{ book.title }}">
+            {% else %}
+                <div class="cover-placeholder">Нет обложки</div>
+            {% endif %}
+        </div>
+        <div class="book-info">
+            <h1>{{ book.title }}</h1>
+            <dl class="info-list">
+                <dt>Автор</dt>
+                <dd>{{ book.author }}</dd>
+                <dt>Год издания</dt>
+                <dd>{{ book.year }}</dd>
+                <dt>Издательство</dt>
+                <dd>{{ book.publisher }}</dd>
+                <dt>Объём</dt>
+                <dd>{{ book.volume }} стр.</dd>
+                <dt>Жанры</dt>
+                <dd>
+                    {% for genre in book.genres %}
+                        <span class="tag">{{ genre.name }}</span>
+                    {% endfor %}
+                </dd>
+                <dt>Средний рейтинг</dt>
+                <dd>{% if book.average_rating is not none %}{{ book.average_rating }}{% else %}Нет оценок{% endif %}</dd>
+                <dt>Рецензий</dt>
+                <dd>{{ book.reviews_count }}</dd>
+            </dl>
+            <div class="book-actions">
+                {% if current_user.is_authenticated and current_user.can_edit_books() %}
+                    <a href="{{ url_for('book_edit', book_id=book.id) }}" class="btn btn-secondary">Редактировать</a>
+                {% endif %}
+                <a href="{{ url_for('index') }}" class="btn btn-outline">← К каталогу</a>
+            </div>
+        </div>
+    </div>
+
+    <section class="book-description">
+        <h2>Описание</h2>
+        <div class="markdown-content">
+            {{ render_markdown(book.short_description) | safe }}
+        </div>
+    </section>
+
+    <section class="reviews-section">
+        <h2>Рецензии</h2>
+
+        {% if reviews %}
+            {% for review in reviews %}
+            <div class="review-card">
+                <div class="review-header">
+                    <strong>{{ review.user.login }}</strong>
+                    <span class="review-rating">Оценка: {{ review.rating }}</span>
+                    <span class="review-date">{{ review.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+                </div>
+                <div class="markdown-content">
+                    {{ render_markdown(review.text) | safe }}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p class="empty-message">Рецензий пока нет.</p>
+        {% endif %}
+
+        {% if can_write_review %}
+            <a href="{{ url_for('review_add', book_id=book.id) }}" class="btn btn-primary">Написать рецензию</a>
+        {% elif user_review %}
+            <div class="user-review-block">
+                <h3>Ваша рецензия</h3>
+                <div class="review-card">
+                    <div class="review-header">
+                        <span class="review-rating">Оценка: {{ user_review.rating }}</span>
+                        <span class="review-date">{{ user_review.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+                    </div>
+                    <div class="markdown-content">
+                        {{ render_markdown(user_review.text) | safe }}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </section>
+</article>
+{% endblock %}
